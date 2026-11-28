@@ -3,9 +3,9 @@
   "private": true,
   "version": "0.4.2",
   "type": "module",
-"scripts": {
+  "scripts": {
     "dev": "vite",
-    "build": "vite build && node -e \"const fs=require('fs'),v='v'+require('./package.json').version;fs.mkdirSync(v,{recursive:true});fs.cpSync('dist',v,{recursive:true});fs.copyFileSync('demo/index.html',v+'/index.html');fs.writeFileSync('index.html','<!doctype html><meta charset=\\\"utf-8\\\"><meta http-equiv=\\\"refresh\\\" content=\\\"0; url=./'+v+'/\\\"><title>Tienda UCJC · Compra C</title><a href=\\\"./'+v+'/\\\">Ir a '+v+'</a>\\n')\"",
+    "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run"
   },
