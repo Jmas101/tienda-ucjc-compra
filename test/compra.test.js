@@ -1,6 +1,6 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import mod from './main.js';
+import mod from '../src/main.js';
 
 const SES = 'ucjc:identidad:sesion-cambiada@1';
 const ADD = 'ucjc:descubrimiento:anadir-al-carrito@1';
