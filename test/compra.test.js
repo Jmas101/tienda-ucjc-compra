@@ -35,7 +35,7 @@ describe('ucjc-compra · Compra C', () => {
   });
 
   it('exporta los metadatos de carga de Compra', () => {
-    expect(mod).toEqual({ nombre: 'compra', version: '0.4.1' });
+    expect(mod).toEqual({ nombre: 'compra', version: '0.4.2' });
     expect(customElements.get('ucjc-compra')).toBeDefined();
   });
 
@@ -453,7 +453,7 @@ describe('ucjc-compra · Compra C', () => {
     expect(otro.shadowRoot.querySelector('[data-total]').textContent).toBe('19,99 €');
     avisos.mockRestore();
   });
-  // ---------- Monedas distintas no se juntan (v0.4.1) ----------
+  // ---------- Monedas distintas no se juntan (v0.4.2) ----------
 
   it('con varias monedas hay un total a pagar por moneda y no se suman entre sí', () => {
     emitir(ADD, camiseta); // 19,99 €

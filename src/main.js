@@ -381,4 +381,4 @@ if (!customElements.get('ucjc-compra')) {
   customElements.define('ucjc-compra', UcjcCompra);
 }
 
-export default { nombre: 'compra', version: '0.4.1' };
+export default { nombre: 'compra', version: '0.4.2' };
