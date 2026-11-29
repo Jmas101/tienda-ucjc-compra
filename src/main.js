@@ -26,7 +26,7 @@ const EVT_PED = 'ucjc:compra:pedido-confirmado@1';
 const EVT_PED_V2 = 'ucjc:compra:pedido-confirmado@2';
 
 // pedido-confirmado@2 sigue PROPUESTO: «Mientras esté propuesto, Compra sigue emitiendo el @1».
-export const EMITIR_PEDIDO_V2 = true;
+export const EMITIR_PEDIDO_V2 = false;
 
 const esc = (t) =>
   String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -104,8 +104,6 @@ class UcjcCompra extends HTMLElement {
       this.#deshacer = null;
 
       if (ahora) {
-        // Inicia sesión (o cambia directo a otro usuario):
-        // si había artículos en invitado, los fusiona con el carrito del usuario y vacía invitado.
         const lineasInvitado = antes === null ? this.#lineas : guardado.leer(null);
         const lineasUsuario = guardado.leer(ahora);
         this.#lineas = fusionarLineas(lineasUsuario, lineasInvitado);
@@ -114,7 +112,6 @@ class UcjcCompra extends HTMLElement {
         }
         guardado.escribir(this.#lineas, ahora);
       } else {
-        // Cierra sesión: guarda el estado del usuario saliente y muestra el carrito de invitado.
         if (antes) guardado.escribir(this.#lineas, antes);
         this.#lineas = guardado.leer(null);
       }
@@ -196,36 +193,48 @@ class UcjcCompra extends HTMLElement {
     return null;
   }
 
-  // ---------- Emite: pedido-confirmado@1 (y @2 cuando se firme) ----------
+  // ---------- Emite: pedido-confirmado@1 (o @2 si pasa a firmado, sustituyendo al @1) ----------
   #confirmar() {
     if (this.#motivo()) return;
     const lineas = this.#lineas.map((l) => ({ ...l }));
-    const detail = {
-      pedidoId: nuevoPedidoId(),
+    const creadoEn = new Date().toISOString();
+    const pedidoBaseId = nuevoPedidoId();
+
+    const detailV1 = {
+      pedidoId: pedidoBaseId,
       usuarioId: this.#usuarioId,
-      creadoEn: new Date().toISOString(),
+      creadoEn,
       total: deCent(this.#totalCent(lineas)),
       lineas: lineas.map(({ productoId, nombre, precio, cantidad }) => ({ productoId, nombre, precio, cantidad })),
     };
+
     this.#lineas = [];
     this.#deshacer = null;
-    this.#ultimoPedido = { ...detail, detalle: lineas };
-    emitir(EVT_PED, detail);
-    if (EMITIR_PEDIDO_V2) emitir(EVT_PED_V2, this.#detalleV2(detail, lineas));
+    this.#ultimoPedido = { ...detailV1, detalle: lineas };
+
+    if (EMITIR_PEDIDO_V2) {
+      const monedas = this.#monedasUsadas(lineas);
+      monedas.forEach((m) => {
+        const sublineas = lineas.filter((l) => l.moneda === m);
+        const pedidoId = monedas.length === 1 ? pedidoBaseId : `${pedidoBaseId}-${m}`;
+        emitir(EVT_PED_V2, this.#detalleV2({ pedidoId, usuarioId: this.#usuarioId, creadoEn }, sublineas, m));
+      });
+    } else {
+      emitir(EVT_PED, detailV1);
+    }
+
     const pagado = this.#monedasUsadas(lineas).map((m) => importe(this.#totalEnMoneda(m, lineas), m)).join(' · ');
-    this.#avisar(`Pedido ${detail.pedidoId} confirmado (${pagado})`);
+    this.#avisar(`Pedido ${pedidoBaseId} confirmado (${pagado})`);
   }
 
-  #detalleV2(detail, lineas) {
-    const monedas = this.#monedasUsadas(lineas);
-    const moneda = monedas.length === 1 ? monedas[0] : 'EUR';
-    const campanas = [...new Set(lineas.map((l) => l.campana))];
+  #detalleV2(base, lineas, moneda) {
+    const campanas = [...new Set(lineas.map((l) => l.campana).filter(Boolean))];
     const v2 = {
-      pedidoId: detail.pedidoId,
-      usuarioId: detail.usuarioId,
-      creadoEn: detail.creadoEn,
+      pedidoId: base.pedidoId,
+      usuarioId: base.usuarioId,
+      creadoEn: base.creadoEn,
       moneda,
-      total: moneda === 'EUR' ? detail.total : deCent(this.#totalEnMoneda(moneda, lineas)),
+      total: moneda === 'EUR' ? deCent(this.#totalCent(lineas)) : deCent(this.#totalEnMoneda(moneda, lineas)),
       lineas: lineas.map(({ productoId, nombre, precio, cantidad }) => ({
         productoId,
         nombre,
@@ -233,7 +242,7 @@ class UcjcCompra extends HTMLElement {
         cantidad,
       })),
     };
-    if (campanas.length === 1 && campanas[0]) v2['campaña'] = campanas[0];
+    if (campanas.length === 1) v2['campaña'] = campanas[0];
     return v2;
   }
 
@@ -402,4 +411,4 @@ if (!customElements.get('ucjc-compra')) {
   customElements.define('ucjc-compra', UcjcCompra);
 }
 
-export default { nombre: 'compra', version: '0.4.4' };
+export default { nombre: 'compra', version: '0.4.5' };

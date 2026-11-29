@@ -34,7 +34,7 @@ describe('ucjc-compra · Compra C', () => {
   });
 
   it('exporta los metadatos de carga de Compra', () => {
-    expect(mod).toEqual({ nombre: 'compra', version: '0.4.4' });
+    expect(mod).toEqual({ nombre: 'compra', version: '0.4.5' });
     expect(customElements.get('ucjc-compra')).toBeDefined();
   });
 
@@ -365,18 +365,14 @@ describe('ucjc-compra · Compra C', () => {
     window.removeEventListener(PED, spy);
   });
 
-  it('emite pedido-confirmado@2 con moneda y campaña cuando está activado', () => {
+  it('mientras @2 esté propuesto no se emite', () => {
     const spy = vi.fn();
     window.addEventListener(PED2, spy);
     entrar();
     moneda('GBP');
     emitir(ADD, camiseta);
     confirmar().click();
-    expect(spy).toHaveBeenCalledTimes(1);
-    expect(spy.mock.calls[0][0].detail).toMatchObject({
-      usuarioId: 'u-demo',
-      moneda: 'GBP',
-    });
+    expect(spy).not.toHaveBeenCalled();
     window.removeEventListener(PED2, spy);
   });
 
@@ -442,7 +438,7 @@ describe('ucjc-compra · Compra C', () => {
     entrar();
     emitir(ADD, camiseta);
     otro.shadowRoot.querySelector('[data-a="ok"]').click();
-    expect(emitidos).toEqual([PED, PED2]);
+    expect(emitidos).toEqual([PED]);
     otro.remove();
     expect(quitados.sort()).toEqual([ADD, CAMP, SES, MON].sort());
   });
