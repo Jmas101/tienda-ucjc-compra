@@ -34,7 +34,7 @@ describe('ucjc-compra · Compra C', () => {
   });
 
   it('exporta los metadatos de carga de Compra', () => {
-    expect(mod).toEqual({ nombre: 'compra', version: '0.4.2' });
+    expect(mod).toEqual({ nombre: 'compra', version: '0.4.3' });
     expect(customElements.get('ucjc-compra')).toBeDefined();
   });
 
