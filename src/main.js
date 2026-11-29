@@ -12,6 +12,7 @@ import {
   nuevoPedidoId,
   claveLinea,
   productoValido,
+  fusionarLineas,
   guardado,
 } from './producto.js';
 
@@ -49,7 +50,7 @@ function emitir(nombre, detail) {
 }
 
 class UcjcCompra extends HTMLElement {
-  #lineas = guardado.leer();
+  #lineas = guardado.leer(null);
   #usuario = null;
   #campana = null;
   #moneda = 'EUR';
@@ -95,10 +96,30 @@ class UcjcCompra extends HTMLElement {
     const antes = this.#usuarioId;
     const u = d.autenticado === true && d.usuario && d.usuario.id != null ? d.usuario : null;
     this.#usuario = u ? { id: String(u.id), email: u.email ?? '', nombre: u.nombre ?? '' } : null;
-    if (antes !== this.#usuarioId) {
+    const ahora = this.#usuarioId;
+
+    if (antes !== ahora) {
       this.#flash = { texto: '', tipo: 'ok' };
       this.#ultimoPedido = null;
+      this.#deshacer = null;
+
+      if (ahora) {
+        // Inicia sesión (o cambia directo a otro usuario):
+        // si había artículos en invitado, los fusiona con el carrito del usuario y vacía invitado.
+        const lineasInvitado = antes === null ? this.#lineas : guardado.leer(null);
+        const lineasUsuario = guardado.leer(ahora);
+        this.#lineas = fusionarLineas(lineasUsuario, lineasInvitado);
+        if (lineasInvitado.length > 0) {
+          guardado.escribir([], null);
+        }
+        guardado.escribir(this.#lineas, ahora);
+      } else {
+        // Cierra sesión: guarda el estado del usuario saliente y muestra el carrito de invitado.
+        if (antes) guardado.escribir(this.#lineas, antes);
+        this.#lineas = guardado.leer(null);
+      }
     }
+
     this.#pintar();
   };
 
@@ -248,7 +269,7 @@ class UcjcCompra extends HTMLElement {
 
   #avisar(texto, tipo = 'ok') {
     this.#flash = { texto, tipo };
-    guardado.escribir(this.#lineas);
+    guardado.escribir(this.#lineas, this.#usuarioId);
     this.#pintar();
   }
 

@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import mod from '../src/main.js';
 
@@ -133,6 +132,7 @@ describe('ucjc-compra · Compra C', () => {
     document.body.appendChild(el);
     expect($('.vacio')).not.toBeNull();
   });
+
   // ---------- Mejoras de Compra C ----------
 
   it('el pedido lleva SOLO los campos del contrato @1, también en cada línea', () => {
@@ -272,7 +272,7 @@ describe('ucjc-compra · Compra C', () => {
     emitir(ADD, { ...camiseta, precio: 15.99 });
     emitir(ADD, { ...camiseta, precio: 15.99 });
     expect(lineas()).toEqual([L('p-1'), L('p-1', 'EUR', 'black-friday-2026')]);
-    expect(total()).toBe('51,97 €'); // 19,99 + 2 × 15,99
+    expect(total()).toBe('51,97 €');
   });
 
   it('la campaña se aplica igual a todos los productos que se añaden mientras está activa', () => {
@@ -314,13 +314,13 @@ describe('ucjc-compra · Compra C', () => {
     emitir(ADD, camiseta);
     expect(lineas()).toEqual([L('p-1'), L('p-1', 'USD')]);
     expect($('[data-total-moneda="EUR"] [data-total]').textContent).toBe('19,99 €');
-    expect($('[data-total-moneda="USD"] [data-total]').textContent).toBe('22,01 $'); // 19,99 × 1,1014 → 22,01 (a la baja)
+    expect($('[data-total-moneda="USD"] [data-total]').textContent).toBe('22,01 $');
   });
 
   it('con todo en una moneda, el total va solo en esa moneda', () => {
     moneda('GBP');
     emitir(ADD, { ...camiseta, cantidad: 2 });
-    expect(total()).toBe('33,36 £'); // 16,68 £ × 2
+    expect(total()).toBe('33,36 £');
     expect($('[data-total-moneda="GBP"]')).not.toBeNull();
     expect($('[data-total-moneda="EUR"]')).toBeNull();
     expect($('.totales').textContent.includes('€')).toBe(false);
@@ -453,18 +453,19 @@ describe('ucjc-compra · Compra C', () => {
     expect(otro.shadowRoot.querySelector('[data-total]').textContent).toBe('19,99 €');
     avisos.mockRestore();
   });
+
   // ---------- Monedas distintas no se juntan (v0.4.2) ----------
 
   it('con varias monedas hay un total a pagar por moneda y no se suman entre sí', () => {
-    emitir(ADD, camiseta); // 19,99 €
+    emitir(ADD, camiseta);
     moneda('USD');
-    emitir(ADD, { ...camiseta, cantidad: 2 }); // 2 × 22,01 $
+    emitir(ADD, { ...camiseta, cantidad: 2 });
     moneda('GBP');
-    emitir(ADD, { productoId: 'p-2', nombre: 'Taza', precio: 10, cantidad: 1 }); // 8,34 £
+    emitir(ADD, { productoId: 'p-2', nombre: 'Taza', precio: 10, cantidad: 1 });
     const totales = [...el.shadowRoot.querySelectorAll('[data-total-moneda]')].map((p) => [p.dataset.totalMoneda, p.querySelector('[data-total]').textContent]);
     expect(totales).toEqual([['EUR', '19,99 €'], ['USD', '44,02 $'], ['GBP', '8,34 £']]);
     expect($('[data-separado]')).not.toBeNull();
-    expect($('.totales').textContent.includes('63,99')).toBe(false); // nada de sumarlo todo en euros
+    expect($('.totales').textContent.includes('63,99')).toBe(false);
   });
 
   it('cada línea se muestra solo en su moneda, sin pasarla a euros', () => {
@@ -482,5 +483,30 @@ describe('ucjc-compra · Compra C', () => {
     expect($('[data-pagado="EUR"]').textContent).toContain('19,99 €');
     expect($('[data-pagado="USD"]').textContent).toContain('22,01 $');
     expect($('.ok').textContent).toContain('19,99 € · 22,01 $');
+  });
+
+  // ---------- Aislamiento de carrito por usuario ----------
+
+  it('aisla el carrito por usuario al iniciar y cerrar sesión y fusiona el de invitado', () => {
+    // 1. Invitado añade 1 camiseta
+    emitir(ADD, camiseta);
+    expect(lineas()).toEqual([L('p-1')]);
+
+    // 2. Inicia sesión Usuario A: hereda la camiseta del invitado y añade una taza
+    emitir(SES, { autenticado: true, usuario: { id: 'u-A', email: 'a@ucjc.edu' } });
+    emitir(ADD, { productoId: 'p-2', nombre: 'Taza', precio: 7.5, cantidad: 1 });
+    expect(lineas()).toEqual([L('p-1'), L('p-2')]);
+
+    // 3. Cierra sesión: en pantalla no queda visible el carrito privado de Usuario A
+    salir();
+    expect($('.vacio')).not.toBeNull();
+
+    // 4. Inicia sesión Usuario B: tiene su propio carrito vacío
+    emitir(SES, { autenticado: true, usuario: { id: 'u-B', email: 'b@ucjc.edu' } });
+    expect($('.vacio')).not.toBeNull();
+
+    // 5. Vuelve Usuario A: recupera sus 2 productos intactos
+    emitir(SES, { autenticado: true, usuario: { id: 'u-A', email: 'a@ucjc.edu' } });
+    expect(lineas()).toEqual([L('p-1'), L('p-2')]);
   });
 });

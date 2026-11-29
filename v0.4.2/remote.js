@@ -1,5 +1,5 @@
 // src/estilos.js
-var e = {
+var e = "ucjc-compra:carrito", t = {
 	EUR: {
 		simbolo: "€",
 		nombre: "euros",
@@ -15,12 +15,12 @@ var e = {
 		nombre: "libras",
 		tasa: .8345
 	}
-}, t = (e) => Math.round(e * 100), n = (e) => e / 100, r = (n, r) => Math.floor(t(n) * e[r].tasa + 1e-9), i = (t, r = "EUR") => `${n(t).toFixed(2).replace(".", ",")} ${e[r].simbolo}`;
-function a() {
+}, n = (e) => Math.round(e * 100), r = (e) => e / 100, i = (e, r) => Math.floor(n(e) * t[r].tasa + 1e-9), a = (e, n = "EUR") => `${r(e).toFixed(2).replace(".", ",")} ${t[n].simbolo}`;
+function o() {
 	return `PED-${(/* @__PURE__ */ new Date()).toISOString().slice(0, 10).replaceAll("-", "")}-${(globalThis.crypto?.randomUUID?.() ?? Math.random().toString(16).slice(2)).replaceAll("-", "").slice(0, 6).toUpperCase()}`;
 }
-var o = (e) => `${e.productoId}|${e.moneda}|${e.campana ?? ""}`;
-function s(e) {
+var s = (e) => `${e.productoId}|${e.moneda}|${e.campana ?? ""}`;
+function c(e) {
 	if (!e || typeof e != "object") return null;
 	let t = e.productoId == null ? "" : String(e.productoId).trim(), n = typeof e.nombre == "string" ? e.nombre.trim() : "", r = Number(e.precio), i = Number(e.cantidad);
 	return !t || !n || !Number.isFinite(r) || r < 0 || !Number.isInteger(i) || i < 1 ? null : {
@@ -30,10 +30,10 @@ function s(e) {
 		cantidad: i
 	};
 }
-function c(t) {
-	let n = s(t);
+function l(e) {
+	let n = c(e);
 	if (!n) return null;
-	let r = t.moneda in e ? t.moneda : "EUR", i = typeof t.campana == "string" && t.campana ? t.campana : null, a = i && typeof t.etiqueta == "string" && t.etiqueta ? t.etiqueta : i;
+	let r = e.moneda in t ? e.moneda : "EUR", i = typeof e.campana == "string" && e.campana ? e.campana : null, a = i && typeof e.etiqueta == "string" && e.etiqueta ? e.etiqueta : i;
 	return {
 		...n,
 		moneda: r,
@@ -41,40 +41,59 @@ function c(t) {
 		etiqueta: a
 	};
 }
-var l = {
-	leer() {
+function u(t = null) {
+	return `${e}:${t != null && String(t).trim() !== "" ? String(t).trim() : "invitado"}`;
+}
+function d(e, t) {
+	let n = e.map((e) => ({ ...e }));
+	for (let e of t) {
+		let t = n.find((t) => s(t) === s(e));
+		t ? t.cantidad = Math.min(99, t.cantidad + e.cantidad) : n.push({
+			...e,
+			cantidad: Math.min(99, e.cantidad)
+		});
+	}
+	return n;
+}
+var f = {
+	leer(t = null) {
 		try {
-			let e = JSON.parse(localStorage.getItem("ucjc-compra:carrito") || "[]");
-			return Array.isArray(e) ? e.map(c).filter(Boolean) : [];
+			let n = u(t), r = localStorage.getItem(n);
+			if (r == null && !t) {
+				let t = localStorage.getItem(e);
+				t != null && (r = t, localStorage.setItem(n, t), localStorage.removeItem(e));
+			}
+			let i = JSON.parse(r || "[]");
+			return Array.isArray(i) ? i.map(l).filter(Boolean) : [];
 		} catch {
 			return [];
 		}
 	},
-	escribir(e) {
+	escribir(e, t = null) {
 		try {
-			localStorage.setItem("ucjc-compra:carrito", JSON.stringify(e));
+			localStorage.setItem(u(t), JSON.stringify(e));
 		} catch {}
 	}
-}, u = "ucjc:descubrimiento:anadir-al-carrito@1", d = "ucjc:identidad:sesion-cambiada@1", f = "ucjc:descubrimiento:campana-cambiada@1", p = "ucjc:descubrimiento:moneda-cambiada@1", m = "ucjc:compra:pedido-confirmado@1", h = !1, g = (e) => String(e).replace(/[&<>"']/g, (e) => ({
+}, p = "ucjc:descubrimiento:anadir-al-carrito@1", m = "ucjc:identidad:sesion-cambiada@1", h = "ucjc:descubrimiento:campana-cambiada@1", g = "ucjc:descubrimiento:moneda-cambiada@1", _ = "ucjc:compra:pedido-confirmado@1", v = !1, y = (e) => String(e).replace(/[&<>"']/g, (e) => ({
 	"&": "&amp;",
 	"<": "&lt;",
 	">": "&gt;",
 	"\"": "&quot;",
 	"'": "&#39;"
-})[e]), _ = (e) => new Date(e).toLocaleTimeString("es-ES", {
+})[e]), b = (e) => new Date(e).toLocaleTimeString("es-ES", {
 	hour: "2-digit",
 	minute: "2-digit"
-}), v = () => globalThis.window?.ucjcCampus?.version === "1" ? window.ucjcCampus : null;
-function y(e, t) {
-	let n = v();
+}), x = () => globalThis.window?.ucjcCampus?.version === "1" ? window.ucjcCampus : null;
+function S(e, t) {
+	let n = x();
 	return n ? n.escuchar(e, t) : (window.addEventListener(e, t), () => window.removeEventListener(e, t));
 }
-function b(e, t) {
-	let n = v();
+function C(e, t) {
+	let n = x();
 	n ? n.emitir(e, t) : window.dispatchEvent(new CustomEvent(e, { detail: t }));
 }
-var x = class extends HTMLElement {
-	#e = l.leer();
+var w = class extends HTMLElement {
+	#e = f.leer(null);
 	#t = null;
 	#n = null;
 	#r = "EUR";
@@ -89,9 +108,9 @@ var x = class extends HTMLElement {
 		return this.#t?.id ?? null;
 	}
 	#l = (e) => {
-		let t = s(e.detail);
+		let t = c(e.detail);
 		if (!t) {
-			console.warn(`[compra] ${u} con datos que no cumplen el contrato; se ignora`, e.detail);
+			console.warn(`[compra] ${p} con datos que no cumplen el contrato; se ignora`, e.detail);
 			return;
 		}
 		let n = {
@@ -99,13 +118,13 @@ var x = class extends HTMLElement {
 			moneda: this.#r,
 			campana: this.#n?.codigo ?? null,
 			etiqueta: this.#n?.etiqueta ?? null
-		}, r = this.#e.find((e) => o(e) === o(n)), i = r ? r.cantidad : 0, a = Math.min(99, i + n.cantidad);
+		}, r = this.#e.find((e) => s(e) === s(n)), i = r ? r.cantidad : 0, a = Math.min(99, i + n.cantidad);
 		r ? r.cantidad = a : this.#e.push({
 			...n,
 			cantidad: a
 		}), this.#a = null;
-		let c = a < i + n.cantidad;
-		this.#S(c ? `Máximo 99 unidades de «${n.nombre}»` : `Añadido: ${n.nombre}${n.etiqueta ? ` (${n.etiqueta})` : ""}`, c ? "aviso" : "ok");
+		let o = a < i + n.cantidad;
+		this.#S(o ? `Máximo 99 unidades de «${n.nombre}»` : `Añadido: ${n.nombre}${n.etiqueta ? ` (${n.etiqueta})` : ""}`, o ? "aviso" : "ok");
 	};
 	#u = (e) => {
 		let t = e.detail || {}, n = this.#c, r = t.autenticado === !0 && t.usuario && t.usuario.id != null ? t.usuario : null;
@@ -113,15 +132,23 @@ var x = class extends HTMLElement {
 			id: String(r.id),
 			email: r.email ?? "",
 			nombre: r.nombre ?? ""
-		} : null, n !== this.#c && (this.#i = {
-			texto: "",
-			tipo: "ok"
-		}, this.#o = null), this.#T();
+		} : null;
+		let i = this.#c;
+		if (n !== i) {
+			if (this.#i = {
+				texto: "",
+				tipo: "ok"
+			}, this.#o = null, this.#a = null, i) {
+				let e = n === null ? this.#e : f.leer(null), t = f.leer(i);
+				this.#e = d(t, e), e.length > 0 && f.escribir([], null), f.escribir(this.#e, i);
+			} else n && f.escribir(this.#e, n), this.#e = f.leer(null);
+		}
+		this.#T();
 	};
 	#d = (e) => {
 		let t = e.detail || {};
 		if (typeof t.activa != "boolean" || typeof t.codigo != "string" || !t.codigo) {
-			console.warn(`[compra] ${f} con datos que no cumplen el contrato; se ignora`, t);
+			console.warn(`[compra] ${h} con datos que no cumplen el contrato; se ignora`, t);
 			return;
 		}
 		let n = typeof t.etiqueta == "string" && t.etiqueta ? t.etiqueta : t.codigo, r = this.#n?.codigo ?? null;
@@ -130,29 +157,29 @@ var x = class extends HTMLElement {
 			etiqueta: n
 		} : null, r === (this.#n?.codigo ?? null) ? this.#T() : this.#S(t.activa ? `${n} activado: lo que añadas ahora lleva su descuento.` : `${n} ha terminado.`);
 	};
-	#f = (t) => {
-		let n = t.detail?.moneda;
-		n in e ? n !== this.#r && (this.#r = n, this.#T()) : console.warn(`[compra] ${p} con una moneda que no conocemos; se ignora`, t.detail);
+	#f = (e) => {
+		let n = e.detail?.moneda;
+		n in t ? n !== this.#r && (this.#r = n, this.#T()) : console.warn(`[compra] ${g} con una moneda que no conocemos; se ignora`, e.detail);
 	};
 	connectedCallback() {
-		v() || console.warn("[compra] sin campus: se usan los valores de reserva y window.dispatchEvent"), this.shadowRoot || (this.attachShadow({ mode: "open" }), this.shadowRoot.addEventListener("click", (e) => this.#C(e))), this.#s.forEach((e) => e()), this.#s = [
-			y(u, this.#l),
-			y(d, this.#u),
-			y(f, this.#d),
-			y(p, this.#f)
+		x() || console.warn("[compra] sin campus: se usan los valores de reserva y window.dispatchEvent"), this.shadowRoot || (this.attachShadow({ mode: "open" }), this.shadowRoot.addEventListener("click", (e) => this.#C(e))), this.#s.forEach((e) => e()), this.#s = [
+			S(p, this.#l),
+			S(m, this.#u),
+			S(h, this.#d),
+			S(g, this.#f)
 		], this.#T();
 	}
 	disconnectedCallback() {
 		this.#s.forEach((e) => e()), this.#s = [];
 	}
 	#p(e = this.#e) {
-		return e.reduce((e, n) => e + t(n.precio) * n.cantidad, 0);
+		return e.reduce((e, t) => e + n(t.precio) * t.cantidad, 0);
 	}
 	#m(e, t = this.#e) {
-		return t.filter((t) => t.moneda === e).reduce((t, n) => t + r(n.precio, e) * n.cantidad, 0);
+		return t.filter((t) => t.moneda === e).reduce((t, n) => t + i(n.precio, e) * n.cantidad, 0);
 	}
-	#h(t = this.#e) {
-		return Object.keys(e).filter((e) => t.some((t) => t.moneda === e));
+	#h(e = this.#e) {
+		return Object.keys(t).filter((t) => e.some((e) => e.moneda === t));
 	}
 	#g() {
 		return this.#e.reduce((e, t) => e + t.cantidad, 0);
@@ -163,10 +190,10 @@ var x = class extends HTMLElement {
 	#v() {
 		if (this.#_()) return;
 		let e = this.#e.map((e) => ({ ...e })), t = {
-			pedidoId: a(),
+			pedidoId: o(),
 			usuarioId: this.#c,
 			creadoEn: (/* @__PURE__ */ new Date()).toISOString(),
-			total: n(this.#p(e)),
+			total: r(this.#p(e)),
 			lineas: e.map(({ productoId: e, nombre: t, precio: n, cantidad: r }) => ({
 				productoId: e,
 				nombre: t,
@@ -177,12 +204,12 @@ var x = class extends HTMLElement {
 		this.#e = [], this.#a = null, this.#o = {
 			...t,
 			detalle: e
-		}, b(m, t);
-		let r = this.#h(e).map((t) => i(this.#m(t, e), t)).join(" · ");
-		this.#S(`Pedido ${t.pedidoId} confirmado (${r})`);
+		}, C(_, t);
+		let n = this.#h(e).map((t) => a(this.#m(t, e), t)).join(" · ");
+		this.#S(`Pedido ${t.pedidoId} confirmado (${n})`);
 	}
 	#y(e, t) {
-		let n = this.#e.find((t) => o(t) === e);
+		let n = this.#e.find((t) => s(t) === e);
 		n && (t > 0 && n.cantidad >= 99 ? this.#S(`Máximo 99 unidades de «${n.nombre}»`, "aviso") : (n.cantidad += t, n.cantidad < 1 ? (this.#e = this.#e.filter((e) => e !== n), this.#S(`Quitado: ${n.nombre}`)) : this.#S("")));
 	}
 	#b() {
@@ -195,7 +222,7 @@ var x = class extends HTMLElement {
 		this.#i = {
 			texto: e,
 			tipo: t
-		}, l.escribir(this.#e), this.#T();
+		}, f.escribir(this.#e, this.#c), this.#T();
 	}
 	#C(e) {
 		let t = e.target.closest("button");
@@ -203,16 +230,16 @@ var x = class extends HTMLElement {
 	}
 	#w(e) {
 		let t = [];
-		return e.campana && t.push(`<span class="etiqueta bf" data-campana="${g(e.campana)}">🏷️ ${g(e.etiqueta || e.campana)}</span>`), e.moneda !== "EUR" && t.push(`<span class="etiqueta" data-moneda-linea="${e.moneda}">${e.moneda}</span>`), t.length ? `<span class="etiquetas">${t.join("")}</span>` : "";
+		return e.campana && t.push(`<span class="etiqueta bf" data-campana="${y(e.campana)}">🏷️ ${y(e.etiqueta || e.campana)}</span>`), e.moneda !== "EUR" && t.push(`<span class="etiqueta" data-moneda-linea="${e.moneda}">${e.moneda}</span>`), t.length ? `<span class="etiquetas">${t.join("")}</span>` : "";
 	}
 	#T() {
-		let t = this.shadowRoot;
-		if (!t) return;
-		let n = t.activeElement, a = n?.dataset ? Object.entries(n.dataset).map(([e, t]) => `[data-${e.replace(/[A-Z]/g, (e) => `-${e.toLowerCase()}`)}="${String(t).replace(/["\\]/g, "\\$&")}"]`).join("") : "", s = this.#_(), c = this.#e.length > 0, l = this.#g(), u = this.#t, d = this.#n, f = c ? this.#e.map((e) => {
-			let t = g(e.nombre), n = g(o(e)), a = r(e.precio, e.moneda);
+		let e = this.shadowRoot;
+		if (!e) return;
+		let n = e.activeElement, r = n?.dataset ? Object.entries(n.dataset).map(([e, t]) => `[data-${e.replace(/[A-Z]/g, (e) => `-${e.toLowerCase()}`)}="${String(t).replace(/["\\]/g, "\\$&")}"]`).join("") : "", o = this.#_(), c = this.#e.length > 0, l = this.#g(), u = this.#t, d = this.#n, f = c ? this.#e.map((e) => {
+			let t = y(e.nombre), n = y(s(e)), r = i(e.precio, e.moneda);
 			return `<tr data-linea="${n}">
               <td>${t}
-                <span class="ud">${i(a, e.moneda)} / ud.</span>
+                <span class="ud">${a(r, e.moneda)} / ud.</span>
                 ${this.#w(e)}
               </td>
               <td class="r"><span class="cant">
@@ -220,19 +247,19 @@ var x = class extends HTMLElement {
                 <output aria-label="Cantidad de ${t}">${e.cantidad}</output>
                 <button type="button" data-mas="${n}" aria-label="Añadir una unidad de ${t}" ${e.cantidad >= 99 ? "disabled" : ""}>+</button>
               </span></td>
-              <td class="r subtotal">${i(a * e.cantidad, e.moneda)}</td>
+              <td class="r subtotal">${a(r * e.cantidad, e.moneda)}</td>
               <td class="r acciones"><button type="button" class="quitar" data-quitar="${n}" aria-label="Quitar ${t} del carrito">Quitar</button></td>
             </tr>`;
-		}).join("") : "<tr><td colspan=\"4\" class=\"vacio\">Tu carrito está vacío. Añade productos desde el catálogo.</td></tr>", p = this.#h(), m = c ? p.map((t) => {
-			let n = this.#e.filter((e) => e.moneda === t).reduce((e, t) => e + t.cantidad, 0);
-			return `<p class="total final" data-total-moneda="${t}"><small>${n} artículo${n === 1 ? "" : "s"} en ${e[t].nombre}</small><b>Total a pagar en ${e[t].nombre}: <span data-total>${i(this.#m(t), t)}</span></b></p>`;
-		}).join("") + (p.length > 1 ? "<p class=\"sub\" data-separado>Cada moneda se paga por separado: sus importes no se suman entre sí.</p>" : "") : `<p class="total final"><small>0 artículos</small><b>Total a pagar: <span data-total>${i(0)}</span></b></p>`, h = this.#e.filter((e) => e.campana).reduce((e, t) => e + t.cantidad, 0), v = this.#o, y = v ? `<section class="resumen" aria-label="Último pedido confirmado">
+		}).join("") : "<tr><td colspan=\"4\" class=\"vacio\">Tu carrito está vacío. Añade productos desde el catálogo.</td></tr>", p = this.#h(), m = c ? p.map((e) => {
+			let n = this.#e.filter((t) => t.moneda === e).reduce((e, t) => e + t.cantidad, 0);
+			return `<p class="total final" data-total-moneda="${e}"><small>${n} artículo${n === 1 ? "" : "s"} en ${t[e].nombre}</small><b>Total a pagar en ${t[e].nombre}: <span data-total>${a(this.#m(e), e)}</span></b></p>`;
+		}).join("") + (p.length > 1 ? "<p class=\"sub\" data-separado>Cada moneda se paga por separado: sus importes no se suman entre sí.</p>" : "") : `<p class="total final"><small>0 artículos</small><b>Total a pagar: <span data-total>${a(0)}</span></b></p>`, h = this.#e.filter((e) => e.campana).reduce((e, t) => e + t.cantidad, 0), g = this.#o, _ = g ? `<section class="resumen" aria-label="Último pedido confirmado">
           <h3>✅ Pedido confirmado</h3>
-          <p><b>${g(v.pedidoId)}</b> · ${_(v.creadoEn)} · ${g(u?.email || v.usuarioId)}</p>
-          <ul>${v.detalle.map((e) => `<li>${e.cantidad} × ${g(e.nombre)}${e.campana ? ` <b>(${g(e.etiqueta || e.campana)})</b>` : ""} — ${i(r(e.precio, e.moneda) * e.cantidad, e.moneda)}</li>`).join("")}</ul>
-          ${this.#h(v.detalle).map((t) => `<p class="total final" data-pagado="${t}"><span>Total pagado en ${e[t].nombre}</span><b>${i(this.#m(t, v.detalle), t)}</b></p>`).join("")}
+          <p><b>${y(g.pedidoId)}</b> · ${b(g.creadoEn)} · ${y(u?.email || g.usuarioId)}</p>
+          <ul>${g.detalle.map((e) => `<li>${e.cantidad} × ${y(e.nombre)}${e.campana ? ` <b>(${y(e.etiqueta || e.campana)})</b>` : ""} — ${a(i(e.precio, e.moneda) * e.cantidad, e.moneda)}</li>`).join("")}</ul>
+          ${this.#h(g.detalle).map((e) => `<p class="total final" data-pagado="${e}"><span>Total pagado en ${t[e].nombre}</span><b>${a(this.#m(e, g.detalle), e)}</b></p>`).join("")}
         </section>` : "";
-		t.innerHTML = `
+		e.innerHTML = `
       <style>
   :host {
     display: block;
@@ -366,14 +393,14 @@ var x = class extends HTMLElement {
 </style>
       <header>
         <h1>UCJC Compra${l ? ` <span class="contador" aria-label="${l} artículos en el carrito">${l}</span>` : ""}</h1>
-        <span class="chip ${u ? "" : "sin"}" title="${u ? g(u.email) : ""}">${u ? `Sesión: ${g(u.nombre || u.email || u.id)}` : "Sin sesión"}</span>
+        <span class="chip ${u ? "" : "sin"}" title="${u ? y(u.email) : ""}">${u ? `Sesión: ${y(u.nombre || u.email || u.id)}` : "Sin sesión"}</span>
       </header>
-      ${d ? `<div class="campana" role="status" data-campana-activa="${g(d.codigo)}">🏷️ ${g(d.etiqueta)} activo <small>Los productos que añadas ahora llevan el descuento de la campaña.</small></div>` : ""}
+      ${d ? `<div class="campana" role="status" data-campana-activa="${y(d.codigo)}">🏷️ ${y(d.etiqueta)} activo <small>Los productos que añadas ahora llevan el descuento de la campaña.</small></div>` : ""}
       <main><div class="contenido">
         <ol class="pasos" aria-label="Progreso de la compra">
           <li class="${c ? "hecho" : ""}">1. Carrito</li>
           <li class="${u ? "hecho" : ""}">2. Sesión</li>
-          <li class="${s ? "" : "hecho"}">3. Confirmar</li>
+          <li class="${o ? "" : "hecho"}">3. Confirmar</li>
         </ol>
         <h2>Carrito</h2>
         <p class="sub">Precios y moneda según el catálogo. Un mismo producto en otra moneda o en campaña aparece en una línea aparte.</p>
@@ -388,18 +415,18 @@ var x = class extends HTMLElement {
           </div>
           <div class="row">
             <button type="button" data-a="vaciar" ${c ? "" : "disabled"}>Vaciar</button>
-            <button type="button" data-a="ok" class="main" ${s ? "disabled aria-describedby=\"motivo\"" : ""}>Confirmar pedido</button>
+            <button type="button" data-a="ok" class="main" ${o ? "disabled aria-describedby=\"motivo\"" : ""}>Confirmar pedido</button>
           </div>
-          ${s ? `<p id="motivo" class="motivo">${s}</p>` : ""}
-          <p class="ok ${this.#i.tipo === "aviso" ? "aviso" : ""}" role="status">${g(this.#i.texto)}${this.#a ? " <button type=\"button\" class=\"enlace\" data-a=\"deshacer\">Deshacer</button>" : ""}</p>
+          ${o ? `<p id="motivo" class="motivo">${o}</p>` : ""}
+          <p class="ok ${this.#i.tipo === "aviso" ? "aviso" : ""}" role="status">${y(this.#i.texto)}${this.#a ? " <button type=\"button\" class=\"enlace\" data-a=\"deshacer\">Deshacer</button>" : ""}</p>
         </div>
-        ${y}
-      </div></main>`, a && t.querySelector(a)?.focus();
+        ${_}
+      </div></main>`, r && e.querySelector(r)?.focus();
 	}
 };
-customElements.get("ucjc-compra") || customElements.define("ucjc-compra", x);
-var S = {
+customElements.get("ucjc-compra") || customElements.define("ucjc-compra", w);
+var T = {
 	nombre: "compra",
 	version: "0.4.2"
 };
-export { h as EMITIR_PEDIDO_V2, e as MONEDAS, S as default };
+export { v as EMITIR_PEDIDO_V2, t as MONEDAS, T as default };

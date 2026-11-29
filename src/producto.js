@@ -54,18 +54,49 @@ export function lineaGuardada(d) {
   return { ...p, moneda, campana, etiqueta };
 }
 
+export function claveStorageUsuario(usuarioId = null) {
+  const id = usuarioId != null && String(usuarioId).trim() !== '' ? String(usuarioId).trim() : 'invitado';
+  return `${CLAVE_GUARDADO}:${id}`;
+}
+
+export function fusionarLineas(destino, origen) {
+  const resultado = destino.map((l) => ({ ...l }));
+  for (const linea of origen) {
+    const existente = resultado.find((x) => claveLinea(x) === claveLinea(linea));
+    if (existente) {
+      existente.cantidad = Math.min(MAX_POR_LINEA, existente.cantidad + linea.cantidad);
+    } else {
+      resultado.push({ ...linea, cantidad: Math.min(MAX_POR_LINEA, linea.cantidad) });
+    }
+  }
+  return resultado;
+}
+
 export const guardado = {
-  leer() {
+  leer(usuarioId = null) {
     try {
-      const datos = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || '[]');
+      const clave = claveStorageUsuario(usuarioId);
+      let crudo = localStorage.getItem(clave);
+
+      // Migración retrocompatible desde la clave única antigua 'ucjc-compra:carrito'
+      if (crudo == null && !usuarioId) {
+        const legado = localStorage.getItem(CLAVE_GUARDADO);
+        if (legado != null) {
+          crudo = legado;
+          localStorage.setItem(clave, legado);
+          localStorage.removeItem(CLAVE_GUARDADO);
+        }
+      }
+
+      const datos = JSON.parse(crudo || '[]');
       return Array.isArray(datos) ? datos.map(lineaGuardada).filter(Boolean) : [];
     } catch {
       return [];
     }
   },
-  escribir(lineas) {
+  escribir(lineas, usuarioId = null) {
     try {
-      localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(lineas));
+      localStorage.setItem(claveStorageUsuario(usuarioId), JSON.stringify(lineas));
     } catch {
       /* sin almacenamiento: el carrito vive solo en memoria */
     }
