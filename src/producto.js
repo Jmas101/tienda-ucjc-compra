@@ -16,7 +16,11 @@ export const MONEDAS = {
 export const aCent = (euros) => Math.round(euros * 100);
 export const deCent = (cent) => cent / 100;
 export const enMoneda = (precioEur, moneda) => Math.floor(aCent(precioEur) * MONEDAS[moneda].tasa + 1e-9);
-export const importe = (cent, moneda = 'EUR') => `${deCent(cent).toFixed(2).replace('.', ',')} ${MONEDAS[moneda].simbolo}`;
+export function importe(cent, moneda = 'EUR', idioma = 'es') {
+  const valor = deCent(cent).toFixed(2);
+  const simbolo = MONEDAS[moneda].simbolo;
+  return idioma === 'en' ? `${simbolo}${valor}` : `${valor.replace('.', ',')} ${simbolo}`;
+}
 
 export function nuevoPedidoId() {
   const fecha = new Date().toISOString().slice(0, 10).replaceAll('-', '');

@@ -3,7 +3,7 @@ import mod from '../src/main.js';
 
 const SES = 'ucjc:identidad:sesion-cambiada@1';
 const ADD = 'ucjc:descubrimiento:anadir-al-carrito@1';
-const PED = 'ucjc:compra:pedido-confirmado@1';
+const PED = 'ucjc:compra:pedido-confirmado@2';
 
 const emitir = (tipo, detail) => window.dispatchEvent(new CustomEvent(tipo, { detail }));
 const entrar = () => emitir(SES, { autenticado: true, usuario: { id: 'u-demo', email: 'demo@alumno.ucjc.edu' } });
@@ -12,7 +12,8 @@ const camiseta = { productoId: 'p-1', nombre: 'Camiseta', precio: 19.99, cantida
 
 const CAMP = 'ucjc:descubrimiento:campana-cambiada@1';
 const MON = 'ucjc:descubrimiento:moneda-cambiada@1';
-const PED2 = 'ucjc:compra:pedido-confirmado@2';
+const PED_ANTERIOR = 'ucjc:compra:pedido-confirmado@1';
+const PREF = 'ucjc:identidad:preferencias-cambiadas@1';
 const bf = (activa) => emitir(CAMP, { activa, codigo: 'black-friday-2026', etiqueta: 'Black Friday UCJC', momento: new Date().toISOString() });
 const moneda = (m) => emitir(MON, { moneda: m, momento: new Date().toISOString() });
 // Clave de línea: producto | moneda | campaña
@@ -34,7 +35,7 @@ describe('ucjc-compra · Compra C', () => {
   });
 
   it('exporta los metadatos de carga de Compra', () => {
-    expect(mod).toEqual({ nombre: 'compra', version: '0.4.9' });
+    expect(mod).toEqual({ nombre: 'compra', version: '0.5.0' });
     expect(customElements.get('ucjc-compra')).toBeDefined();
   });
 
@@ -58,7 +59,7 @@ describe('ucjc-compra · Compra C', () => {
     expect(total()).toBe('59,97 €');
   });
 
-  it('confirma con el contrato pedido-confirmado@1 y el usuario de Identidad', () => {
+  it('confirma con el contrato pedido-confirmado@2 y el usuario de Identidad', () => {
     const spy = vi.fn();
     window.addEventListener(PED, spy);
     entrar();
@@ -66,8 +67,8 @@ describe('ucjc-compra · Compra C', () => {
     emitir(ADD, { productoId: 'p-2', nombre: 'Taza', precio: 7.5, cantidad: 2 });
     confirmar().click();
     const d = spy.mock.calls.at(-1)[0].detail;
-    expect(Object.keys(d).sort()).toEqual(['creadoEn', 'lineas', 'pedidoId', 'total', 'usuarioId']);
-    expect(d).toMatchObject({ usuarioId: 'u-demo', total: 34.99 });
+    expect(Object.keys(d).sort()).toEqual(['creadoEn', 'lineas', 'moneda', 'pedidoId', 'total', 'usuarioId']);
+    expect(d).toMatchObject({ usuarioId: 'u-demo', moneda: 'EUR', total: 34.99 });
     expect(d.lineas[1]).toEqual({ productoId: 'p-2', nombre: 'Taza', precio: 7.5, cantidad: 2 });
     expect(new Date(d.creadoEn).toISOString()).toBe(d.creadoEn);
     expect(el.shadowRoot.querySelectorAll('[data-quitar]').length).toBe(0);
@@ -135,14 +136,14 @@ describe('ucjc-compra · Compra C', () => {
 
   // ---------- Mejoras de Compra C ----------
 
-  it('el pedido lleva SOLO los campos del contrato @1, también en cada línea', () => {
+  it('el pedido lleva SOLO los campos del contrato @2, también en cada línea', () => {
     const spy = vi.fn();
     window.addEventListener(PED, spy);
     entrar();
     emitir(ADD, camiseta);
     confirmar().click();
     const d = spy.mock.calls.at(-1)[0].detail;
-    expect(Object.keys(d).sort()).toEqual(['creadoEn', 'lineas', 'pedidoId', 'total', 'usuarioId']);
+    expect(Object.keys(d).sort()).toEqual(['creadoEn', 'lineas', 'moneda', 'pedidoId', 'total', 'usuarioId']);
     expect(Object.keys(d.lineas[0]).sort()).toEqual(['cantidad', 'nombre', 'precio', 'productoId']);
     expect(typeof d.pedidoId).toBe('string');
     expect(typeof d.usuarioId).toBe('string');
@@ -350,7 +351,7 @@ describe('ucjc-compra · Compra C', () => {
     avisos.mockRestore();
   });
 
-  it('pagando en dólares y en campaña, el @1 sigue en euros y con sus 5 campos', () => {
+  it('pagando en dólares y en campaña, @2 incluye la campaña y los precios en dólares', () => {
     const spy = vi.fn();
     window.addEventListener(PED, spy);
     entrar();
@@ -359,21 +360,21 @@ describe('ucjc-compra · Compra C', () => {
     emitir(ADD, { ...camiseta, precio: 15.99, cantidad: 2 });
     confirmar().click();
     const d = spy.mock.calls.at(-1)[0].detail;
-    expect(Object.keys(d).sort()).toEqual(['creadoEn', 'lineas', 'pedidoId', 'total', 'usuarioId']);
-    expect(d.total).toBe(31.98);
-    expect(d.lineas).toEqual([{ productoId: 'p-1', nombre: 'Camiseta', precio: 15.99, cantidad: 2 }]);
+    expect(Object.keys(d).sort()).toEqual(['campaña', 'creadoEn', 'lineas', 'moneda', 'pedidoId', 'total', 'usuarioId']);
+    expect(d).toMatchObject({ moneda: 'USD', campaña: 'black-friday-2026', total: 35.22 });
+    expect(d.lineas).toEqual([{ productoId: 'p-1', nombre: 'Camiseta', precio: 17.61, cantidad: 2 }]);
     window.removeEventListener(PED, spy);
   });
 
-  it('mientras @2 esté propuesto no se emite', () => {
+  it('al confirmar no se duplica el pedido con la versión anterior @1', () => {
     const spy = vi.fn();
-    window.addEventListener(PED2, spy);
+    window.addEventListener(PED_ANTERIOR, spy);
     entrar();
     moneda('GBP');
     emitir(ADD, camiseta);
     confirmar().click();
     expect(spy).not.toHaveBeenCalled();
-    window.removeEventListener(PED2, spy);
+    window.removeEventListener(PED_ANTERIOR, spy);
   });
 
   it('el resumen del pedido marca qué productos eran de Black Friday', () => {
@@ -435,12 +436,14 @@ describe('ucjc-compra · Compra C', () => {
     el.remove();
     const otro = document.createElement('ucjc-compra');
     document.body.appendChild(otro);
+    emitir(PREF, { idioma: 'en', densidad: 'compacta', momento: new Date().toISOString() });
+    expect(otro.shadowRoot.querySelector('h2').textContent).toBe('Cart');
     entrar();
     emitir(ADD, camiseta);
     otro.shadowRoot.querySelector('[data-a="ok"]').click();
     expect(emitidos).toEqual([PED]);
     otro.remove();
-    expect(quitados.sort()).toEqual([ADD, CAMP, SES, MON].sort());
+    expect(quitados.sort()).toEqual([ADD, CAMP, SES, MON, PREF].sort());
   });
 
   it('sin ucjcCampus avisa por consola y sigue funcionando con window', () => {
@@ -485,6 +488,132 @@ describe('ucjc-compra · Compra C', () => {
     expect($('.ok').textContent).toContain('19,99 € · 22,01 $');
   });
 
+  // ---------- Preferencias de Identidad ----------
+  const momento = '2026-12-09T16:20:00+01:00';
+  const preferencias = (idioma, densidad) => emitir(PREF, { idioma, densidad, momento });
+
+  it('traduce el carrito vacío, los pasos, el bloqueo y las etiquetas accesibles al recibir preferencias', () => {
+    expect(el.lang).toBe('es');
+    expect(el.dataset.densidad).toBe('comoda');
+    preferencias('en', 'compacta');
+    expect(el.lang).toBe('en');
+    expect(el.dataset.densidad).toBe('compacta');
+    expect($('h2').textContent).toBe('Cart');
+    expect($('.vacio').textContent).toContain('Your cart is empty');
+    expect($('.pasos').getAttribute('aria-label')).toBe('Checkout progress');
+    expect($('.chip').textContent).toBe('Signed out');
+    expect($('#motivo').textContent).toContain('Add a product');
+    expect(confirmar().textContent).toBe('Confirm order');
+    preferencias('es', 'comoda');
+    expect(el.lang).toBe('es');
+    expect(el.dataset.densidad).toBe('comoda');
+    expect($('h2').textContent).toBe('Carrito');
+    expect(confirmar().textContent).toBe('Confirmar pedido');
+  });
+
+  it('usa español de reserva para otro idioma corto y aplica la densidad solicitada', () => {
+    preferencias('en', 'comoda');
+    preferencias('lt', 'compacta');
+    expect(el.lang).toBe('es');
+    expect(el.dataset.densidad).toBe('compacta');
+    expect($('.vacio').textContent).toContain('Tu carrito está vacío');
+  });
+
+  it.each([
+    null, [], {}, { idioma: 'es', densidad: 'comoda' }, { densidad: 'comoda', momento },
+    { idioma: 'es', momento }, { idioma: 'es', densidad: 'comoda', momento, extra: true },
+    { idioma: 'español', densidad: 'comoda', momento }, { idioma: 1, densidad: 'comoda', momento },
+    { idioma: 'es', densidad: 'normal', momento }, { idioma: 'es', densidad: 'comoda', momento: 123 },
+    { idioma: 'es', densidad: 'comoda', momento: '12/09/2026' },
+    { idioma: 'es', densidad: 'comoda', momento: '2026-02-30T12:00:00Z' },
+  ])('ignora el detail inválido %j y conserva la vista anterior', detail => {
+    preferencias('en', 'compacta');
+    const titulo = $('h2');
+    emitir(PREF, detail);
+    expect(el.lang).toBe('en');
+    expect(el.dataset.densidad).toBe('compacta');
+    expect($('h2')).toBe(titulo);
+  });
+
+  it('conserva sesión, líneas, cantidades, precios, foco, persistencia y campaña entre idiomas', () => {
+    entrar();
+    emitir(ADD, camiseta);
+    moneda('USD');
+    bf(true);
+    emitir(ADD, { ...camiseta, precio: 15.99, cantidad: 2 });
+    const clave = L('p-1', 'USD', 'black-friday-2026');
+    const guardado = localStorage.getItem('ucjc-compra:carrito:u-demo');
+    expect(guardado).toBeTruthy();
+    const mas = () => $(`[data-mas="${clave}"]`);
+    mas().focus();
+    const pedido = vi.fn();
+    window.addEventListener(PED, pedido);
+    window.addEventListener(PED_ANTERIOR, pedido);
+    try {
+      preferencias('en', 'compacta');
+      expect(lineas()).toEqual([L('p-1'), clave]);
+      expect($('[data-total-moneda="USD"] [data-total]').textContent).toBe('$35.22');
+      expect($('[data-total-moneda="EUR"] [data-total]').textContent).toBe('€19.99');
+      expect($('.campana').textContent).toContain('Black Friday UCJC active');
+      expect($('[data-en-campana]').textContent).toContain('Items with a promotional discount');
+      expect($('.ok').textContent).toContain('Added: Camiseta (Black Friday UCJC)');
+      expect(mas().getAttribute('aria-label')).toBe('Add one unit of Camiseta');
+      expect(el.shadowRoot.activeElement).toBe(mas());
+      expect(confirmar().disabled).toBe(false);
+      preferencias('es', 'comoda');
+      expect(localStorage.getItem('ucjc-compra:carrito:u-demo')).toBe(guardado);
+      expect($('[data-total-moneda="USD"] [data-total]').textContent).toBe('35,22 $');
+      expect($('.ok').textContent).toContain('Añadido: Camiseta (Black Friday UCJC)');
+      emitir(ADD, camiseta);
+      expect(lineas()).toEqual([L('p-1'), clave]);
+      expect($(`[data-linea="${clave}"] output`).textContent).toBe('3');
+      expect(pedido).not.toHaveBeenCalled();
+      confirmar().click();
+      expect(pedido).toHaveBeenCalledTimes(2);
+      expect(pedido.mock.calls.map(([e]) => [e.type, e.detail.moneda, e.detail.total])).toEqual([
+        [PED, 'EUR', 19.99], [PED, 'USD', 52.83],
+      ]);
+      preferencias('en', 'compacta');
+      expect($('.resumen h3').textContent).toContain('Order confirmed');
+      expect($('.ok').textContent).toContain('confirmed (€19.99 · $52.83)');
+      expect(pedido).toHaveBeenCalledTimes(2);
+    } finally {
+      window.removeEventListener(PED, pedido);
+      window.removeEventListener(PED_ANTERIOR, pedido);
+    }
+  });
+
+  it('traduce el aviso de vaciado y permite deshacerlo tras cambiar el idioma', () => {
+    emitir(ADD, camiseta);
+    $('[data-a="vaciar"]').click();
+    preferencias('en', 'compacta');
+    expect($('.ok').textContent).toContain('Cart emptied.');
+    expect($('[data-a="deshacer"]').textContent).toBe('Undo');
+    $('[data-a="deshacer"]').click();
+    expect(total()).toBe('€19.99');
+    expect($('.ok').textContent).toBe('Cart restored.');
+    expect(el.dataset.densidad).toBe('compacta');
+  });
+
+  it('registra una recepción por evento y deja de escucharlo mientras esté desmontado', () => {
+    const log = vi.spyOn(console, 'info');
+    try {
+      preferencias('en', 'compacta');
+      preferencias('es', 'comoda');
+      el.remove();
+      preferencias('en', 'compacta');
+      expect(el.lang).toBe('es');
+      expect(log).toHaveBeenCalledTimes(2);
+      document.body.appendChild(el);
+      preferencias('en', 'compacta');
+      expect(log).toHaveBeenCalledTimes(3);
+      expect(log).toHaveBeenLastCalledWith('[evento ucjc]', PREF, { idioma: 'en', densidad: 'compacta', momento });
+      expect($('h2').textContent).toBe('Cart');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   // ---------- Aislamiento de carrito por usuario ----------
 
   it('aisla el carrito por usuario al iniciar y cerrar sesión y fusiona el de invitado', () => {
@@ -509,4 +638,4 @@ describe('ucjc-compra · Compra C', () => {
     emitir(SES, { autenticado: true, usuario: { id: 'u-A', email: 'a@ucjc.edu' } });
     expect(lineas()).toEqual([L('p-1'), L('p-2')]);
   });
-}); 
+});

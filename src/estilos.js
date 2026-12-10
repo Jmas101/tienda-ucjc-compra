@@ -122,8 +122,28 @@ export const ESTILOS = `
   .resumen p { margin: 0 0 0.5rem; font-size: 0.9rem; color: var(--ucjc-muted, #5a6a76); }
   .resumen ul { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.9rem; }
 
+  :host([data-densidad="compacta"]) header,
+  :host([data-densidad="compacta"]) .campana,
+  :host([data-densidad="compacta"]) .box,
+  :host([data-densidad="compacta"]) .resumen { padding: 0.4rem var(--ucjc-space, 0.75rem); }
+  :host([data-densidad="compacta"]) main,
+  :host([data-densidad="compacta"]) .totales { margin-block: 0.4rem; }
+  :host([data-densidad="compacta"]) .pasos,
+  :host([data-densidad="compacta"]) .sub { margin-bottom: 0.35rem; }
+  :host([data-densidad="compacta"]) td,
+  :host([data-densidad="compacta"]) th { padding-block: 0.125rem; }
+  :host([data-densidad="compacta"]) .row,
+  :host([data-densidad="compacta"]) .cant { gap: 0.25rem; }
+  :host([data-densidad="compacta"]) .row button { padding-block: 0.25rem; }
+  :host([data-densidad="compacta"]) .cant button { width: 1.75rem; height: 1.75rem; }
+  :host([data-densidad="compacta"]) .ok,
+  :host([data-densidad="compacta"]) .motivo,
+  :host([data-densidad="compacta"]) .resumen { margin-top: 0.35rem; }
+
   @media (max-width: 520px) {
     table, tbody, tr, td { display: block; width: 100%; }
+    :host([data-densidad="compacta"]) tr { padding-block: 0.2rem; row-gap: 0.1rem; }
+    :host([data-densidad="compacta"]) td { padding-block: 0; }
     tr.cabecera { display: none; }
     tr { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--ucjc-mist, #e6ece8); }
     td { border: none; padding: 0.1rem 0; }
